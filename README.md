@@ -1,21 +1,23 @@
-# Online Auction System
+# Online Auction System (Part 1: Core System & JDBC Persistence)
 
-A college project demonstrating **Multithreading**, **Concurrency Control (`synchronized`)**, and **JDBC Persistence (MySQL)** using Plain Java — without external frameworks (no Spring, Maven, or complex DAOs).
+A college project demonstrating a complete **Online Auction System** with **JDBC Persistence (MySQL)** using Plain Java — without external frameworks (no Spring, Maven, or complex DAOs).
 
 ---
 
 ## 1. Project Overview
 
 The program models a live auction where:
-- Items have a starting price and a minimum bid increment.
-- Multiple threads (automated bidder bots) place concurrent bids simultaneously.
-- An independent timer thread counts down and closes the auction when time expires.
-- All bids and final results are saved to and read from a MySQL database.
+- Items have a name, starting price, and minimum bid increment.
+- Users place manual bids in real time through an interactive console interface.
+- Bids are strictly validated against auction rules (valid only if open, >= starting price, and >= current highest + increment).
+- When closed, the winning bidder and final price are determined (or marked unsold if no bids).
+- All items, bids, and final auction outcomes are persistently stored in and retrieved from a MySQL database using JDBC.
+- Generates an analytical bidder activity report using a `HashMap`.
 
 ### Key Concepts Demonstrated
-1. **Threads & Concurrency**: Bidders and countdown timers execute concurrently as separate threads.
-2. **Synchronization (`synchronized`, `wait()`, `notifyAll()`)**: Ensures atomic updates and prevents lost bids or race conditions.
-3. **JDBC API (`PreparedStatement`, Batch Updates, Auto-generated Keys)**: Connects to and persists relational data in MySQL.
+1. **Object-Oriented Design & Encapsulation**: Domain models (`Item`, `Bid`) with private fields, accessors, and clean business logic.
+2. **Custom Checked Exceptions**: `InvalidBidException` enforces business validation at compile time.
+3. **JDBC API (`PreparedStatement`, Batch Updates, Auto-generated Keys)**: Connects to and persists relational data in MySQL safely.
 4. **Java Collections**:
    - `ArrayList` for ordered, resizable bid histories.
    - `HashMap` for aggregating bid counts and determining the most active bidder.
@@ -29,9 +31,7 @@ simple-auction/
 ├── src/
 │   ├── Item.java                 # Item domain model (id, name, prices, winner)
 │   ├── Bid.java                  # Bid domain model (bidder, amount)
-│   ├── Auction.java              # Thread-safe auction engine with synchronized methods
-│   ├── BidderBot.java            # Runnable simulating an autonomous bidder
-│   ├── AuctionTimer.java         # Runnable countdown timer that closes the auction
+│   ├── Auction.java              # Auction engine with bid validation rules
 │   ├── InvalidBidException.java  # Custom checked exception for rejected bids
 │   ├── DBHelper.java             # Centralized JDBC connection and SQL helper
 │   └── Main.java                 # Interactive console menu and execution coordinator
@@ -60,7 +60,7 @@ mysql -u root -p < schema.sql
 ```
 
 ### Step 2: Add MySQL Connector JAR
-Download the MySQL Connector/J driver `.jar` and place it in the `lib/` directory.
+Ensure the MySQL Connector/J driver `.jar` is in the `lib/` directory.
 
 ### Step 3: Configure Credentials
 Edit the constants at the top of `src/DBHelper.java`:
@@ -90,7 +90,7 @@ javac -cp "lib/*;src" src/*.java
 java -cp "lib/*;src" Main
 ```
 
-*(Note: The project runs completely even without MySQL connected; database operations will gracefully display notices).*
+*(Note: The project runs completely even if MySQL is not running; database operations will gracefully display notices without crashing).*
 
 ---
 
@@ -103,9 +103,8 @@ java -cp "lib/*;src" Main
 
 --- Main Menu ---
 1. Create an item and start manual auction
-2. Run auction on an item (with 2 bots, 5s)
-3. Show all items and results
-4. Show bid history of an item
+2. Show all items and results
+3. Show bid history of an item
 0. Exit
 ```
 
@@ -113,37 +112,65 @@ java -cp "lib/*;src" Main
 
 ## 6. Sample Output
 
-### Option 2: Bot Auction with Most Active Bidder Report
+### Option 1: Manual Auction with Validation & MySQL Saving
 ```
-Starting auction for 5 seconds with 2 bots (Bot-1 and Bot-2)...
-Item: Smart Watch (Start: 200, Min Increment: 25)
-[Bot] Bot-2 placed bid: 201
-[Bot] Bot-1 placed bid: 257
-[Bot] Bot-1 placed bid: 311
-[Bot] Bot-2 placed bid: 348
-[Bot] Bot-1 placed bid: 404
-[Bot] Bot-2 placed bid: 476
-[Bot] Bot-1 placed bid: 549
-[Bot] Bot-2 placed bid: 605
-[Bot] Bot-1 placed bid: 668
-[Bot] Bot-2 placed bid: 701
+--- Add New Item ---
+Enter item name: Antique Watch
+Enter starting price: 100
+Enter minimum increment: 20
+[DB] Item saved to database with ID: 1
 
-[Timer] Time's up (5s)! Closing auction...
+Auction started for: Antique Watch
+Starting price: 100
+Minimum increment: 20
+(Type 'close' as bidder name to end the auction)
+
+Minimum required next bid: 100
+Enter bidder name (or 'close' to finish): Alice
+Enter bid amount: 50
+REJECTED: Bid must be at least 100
+
+Minimum required next bid: 100
+Enter bidder name (or 'close' to finish): Alice
+Enter bid amount: 100
+SUCCESS: Bid accepted! Alice holds the highest bid at 100
+
+Minimum required next bid: 120
+Enter bidder name (or 'close' to finish): Bob
+Enter bid amount: 110
+REJECTED: Bid must be at least 120
+
+Minimum required next bid: 120
+Enter bidder name (or 'close' to finish): Bob
+Enter bid amount: 130
+SUCCESS: Bid accepted! Bob holds the highest bid at 130
+
+Minimum required next bid: 150
+Enter bidder name (or 'close' to finish): close
 
 =================================
          AUCTION CLOSED          
 =================================
-Item        : Smart Watch
-Winner      : Bot-2
-Final Price : 701
-Total bids placed: 10
+Item        : Antique Watch
+Winner      : Bob
+Final Price : 130
+Total bids placed: 2
+Bid History:
+  1. Alice - 100
+  2. Bob - 130
 
 --- Bidder Activity Report (HashMap) ---
-Most Active Bidder: Bot-2 (5 bids)
+Most Active Bidder: Alice (1 bids)
 Breakdown by Bidder:
-  - Bot-2: 5 bid(s)
-  - Bot-1: 5 bid(s)
+  - Bob: 1 bid(s)
+  - Alice: 1 bid(s)
+[DB] Auction result and 2 bids saved to database.
 ```
 
----
-
+### Option 2: Show All Items & Results (from Database)
+```
+--- All Items and Results (from Database) ---
+ID    Name                 Start Price  Min Increment   Winner          Final Price 
+----------------------------------------------------------------------------------
+1     Antique Watch        100          20              Bob             130         
+```

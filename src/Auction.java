@@ -10,7 +10,7 @@ public class Auction {
         this.item = item;
     }
 
-    public synchronized void placeBid(String bidder, int amount) throws InvalidBidException {
+    public void placeBid(String bidder, int amount) throws InvalidBidException {
         if (!open) {
             throw new InvalidBidException("Auction is closed");
         }
@@ -23,7 +23,7 @@ public class Auction {
         history.add(highestBid);
     }
 
-    public synchronized void close() {
+    public void close() {
         if (!open) {
             return;
         }
@@ -32,35 +32,25 @@ public class Auction {
             item.setWinner(highestBid.getBidder());
             item.setFinalPrice(highestBid.getAmount());
         }
-        notifyAll();
     }
 
-    // Thread coordination: waits until the auction closes
-    public synchronized Bid waitForResult() throws InterruptedException {
-        // Use 'while' instead of 'if' to protect against spurious wakeups
-        while (open) {
-            wait();
-        }
-        return highestBid;
-    }
-
-    public synchronized boolean isOpen() {
+    public boolean isOpen() {
         return open;
     }
 
-    public synchronized Item getItem() {
+    public Item getItem() {
         return item;
     }
 
-    public synchronized Bid getHighestBid() {
+    public Bid getHighestBid() {
         return highestBid;
     }
 
-    public synchronized ArrayList<Bid> getHistory() {
+    public ArrayList<Bid> getHistory() {
         return history;
     }
 
-    public synchronized int getMinimumNextBid() {
+    public int getMinimumNextBid() {
         return (highestBid == null) ? item.getStartPrice()
                                    : highestBid.getAmount() + item.getMinIncrement();
     }

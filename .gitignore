@@ -6,3 +6,4 @@ bin/
 .DS_Store
 explanation.md
 TEAM_GUIDE.md
+concurrency_backup/

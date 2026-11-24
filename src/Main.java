@@ -15,9 +15,8 @@ public class Main {
         while (running) {
             System.out.println("\n--- Main Menu ---");
             System.out.println("1. Create an item and start manual auction");
-            System.out.println("2. Run auction on an item (with 2 bots, 5s)");
-            System.out.println("3. Show all items and results");
-            System.out.println("4. Show bid history of an item");
+            System.out.println("2. Show all items and results");
+            System.out.println("3. Show bid history of an item");
             System.out.println("0. Exit");
             System.out.print("Enter your choice: ");
 
@@ -27,12 +26,9 @@ public class Main {
                     runManualAuction();
                     break;
                 case "2":
-                    runBotAuction();
-                    break;
-                case "3":
                     showAllItemsFromDB();
                     break;
-                case "4":
+                case "3":
                     showBidHistoryFromDB();
                     break;
                 case "0":
@@ -40,7 +36,7 @@ public class Main {
                     System.out.println("Exiting. Goodbye!");
                     break;
                 default:
-                    System.out.println("Invalid option. Please enter 1, 2, 3, 4, or 0.");
+                    System.out.println("Invalid option. Please enter 1, 2, 3, or 0.");
             }
         }
     }
@@ -94,57 +90,6 @@ public class Main {
 
         printAuctionSummary(auction);
         saveAuctionResultsToDatabase(auction);
-    }
-
-    private static void runBotAuction() {
-        System.out.println("\n--- Add Item for Bot Auction ---");
-        System.out.print("Enter item name: ");
-        String name = scanner.nextLine().trim();
-        while (name.isEmpty()) {
-            System.out.print("Name cannot be empty. Enter item name: ");
-            name = scanner.nextLine().trim();
-        }
-
-        int startPrice = readPositiveInt("Enter starting price: ");
-        int minIncrement = readPositiveInt("Enter minimum increment: ");
-
-        Item item = new Item(name, startPrice, minIncrement);
-        saveItemToDatabase(item);
-
-        Auction auction = new Auction(item);
-
-        System.out.println("\nStarting auction for 5 seconds with 2 bots (Bot-1 and Bot-2)...");
-        System.out.println("Item: " + item.getName() + " (Start: " + item.getStartPrice() + ", Min Increment: " + item.getMinIncrement() + ")");
-
-        ArrayList<Thread> botThreads = new ArrayList<>();
-        for (int i = 1; i <= 2; i++) {
-            Thread bot = new Thread(new BidderBot("Bot-" + i, auction));
-            botThreads.add(bot);
-        }
-
-        Thread timerThread = new Thread(new AuctionTimer(auction, 5));
-
-        // Start all threads
-        for (Thread bot : botThreads) {
-            bot.start();
-        }
-        timerThread.start();
-
-        // Main thread waits for the auction to finish
-        try {
-            auction.waitForResult();
-
-            // Wait for timer and bots to finish
-            timerThread.join();
-            for (Thread bot : botThreads) {
-                bot.join();
-            }
-
-            printAuctionSummary(auction);
-            saveAuctionResultsToDatabase(auction);
-        } catch (InterruptedException e) {
-            System.out.println("Auction was interrupted: " + e.getMessage());
-        }
     }
 
     private static void showAllItemsFromDB() {
