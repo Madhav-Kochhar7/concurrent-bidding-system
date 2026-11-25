@@ -1,10 +1,67 @@
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 public class DBHelper {
-    private static final String URL = "jdbc:mysql://localhost:3306/auction_db";
-    private static final String USER = "root";
-    private static final String PASSWORD = "8723";
+    private static final String URL;
+    private static final String USER;
+    private static final String PASSWORD;
+
+    static {
+        Map<String, String> env = loadEnvFile(".env");
+        URL = getEnvValue(env, "URL", "jdbc:mysql://localhost:3306/auction_db");
+        String userVal = getEnvValue(env, "USER", null);
+        if (userVal == null) {
+            userVal = getEnvValue(env, "USR", "root");
+        }
+        USER = userVal;
+        PASSWORD = getEnvValue(env, "PASSWORD", "8723");
+    }
+
+    private static Map<String, String> loadEnvFile(String filePath) {
+        Map<String, String> map = new HashMap<>();
+        File file = new File(filePath);
+        if (file.exists()) {
+            try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    line = line.trim();
+                    if (line.isEmpty() || line.startsWith("#")) {
+                        continue;
+                    }
+                    int eqIndex = line.indexOf('=');
+                    if (eqIndex != -1) {
+                        String key = line.substring(0, eqIndex).trim();
+                        String val = line.substring(eqIndex + 1).trim();
+                        if ((val.startsWith("\"") && val.endsWith("\"")) ||
+                            (val.startsWith("'") && val.endsWith("'"))) {
+                            val = val.substring(1, val.length() - 1);
+                        }
+                        map.put(key, val);
+                    }
+                }
+            } catch (IOException e) {
+                System.err.println("[Notice] Could not read .env file: " + e.getMessage());
+            }
+        }
+        return map;
+    }
+
+    private static String getEnvValue(Map<String, String> fileEnv, String key, String defaultValue) {
+        if (fileEnv.containsKey(key)) {
+            return fileEnv.get(key);
+        }
+        String sysEnv = System.getenv(key);
+        if (sysEnv != null && !sysEnv.isEmpty()) {
+            return sysEnv;
+        }
+        return defaultValue;
+    }
 
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASSWORD);

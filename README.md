@@ -62,13 +62,14 @@ mysql -u root -p < schema.sql
 ### Step 2: Add MySQL Connector JAR
 Ensure the MySQL Connector/J driver `.jar` is in the `lib/` directory.
 
-### Step 3: Configure Credentials
-Edit the constants at the top of `src/DBHelper.java`:
-```java
-private static final String URL = "jdbc:mysql://localhost:3306/auction_db";
-private static final String USER = "root";
-private static final String PASSWORD = "your_mysql_password";
+### Step 3: Configure Credentials in `.env`
+Edit the `.env` file in the root directory (or copy from `.env.example`):
+```env
+URL=jdbc:mysql://localhost:3306/auction_db
+USER=root
+PASSWORD=your_mysql_password
 ```
+*(Note: `.env` is automatically loaded by `DBHelper.java` and is kept in `.gitignore` so your credentials are never committed to version control).*
 
 ### Step 4: Compile & Run
 
