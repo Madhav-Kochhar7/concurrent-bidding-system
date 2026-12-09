@@ -16,9 +16,6 @@ public class DBHelper {
         Map<String, String> env = loadEnvFile(".env");
         URL = getEnvValue(env, "URL", "jdbc:mysql://localhost:3306/auction_db");
         String userVal = getEnvValue(env, "USER", null);
-        if (userVal == null) {
-            userVal = getEnvValue(env, "USR", "root");
-        }
         USER = userVal;
         PASSWORD = getEnvValue(env, "PASSWORD", "8723");
     }
