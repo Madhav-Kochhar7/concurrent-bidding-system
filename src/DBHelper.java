@@ -3,6 +3,8 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.sql.*;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,10 +13,12 @@ public class DBHelper {
     private static final String URL;
     private static final String USER;
     private static final String PASSWORD;
+    private static final DateTimeFormatter IST_FORMATTER =
+        DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss").withZone(ZoneId.of("Asia/Kolkata"));
 
     static {
         Map<String, String> env = loadEnvFile(".env");
-        URL = getEnvValue(env, "URL", "jdbc:mysql://localhost:3306/auction_db");
+        URL = getEnvValue(env, "URL", "jdbc:mysql://localhost:3306/auction_db?serverTimezone=Asia/Kolkata");
         String userVal = getEnvValue(env, "USER", null);
         USER = userVal;
         PASSWORD = getEnvValue(env, "PASSWORD", "8723");
@@ -174,8 +178,11 @@ public class DBHelper {
                     int bidId = rs.getInt("bid_id");
                     String bidder = rs.getString("bidder_name");
                     int amount = rs.getInt("amount");
-                    String placedAt = rs.getString("placed_at");
-                    list.add("#" + bidId + " | " + bidder + " bid " + amount + " (at " + placedAt + ")");
+                    Timestamp placedAtTs = rs.getTimestamp("placed_at");
+                    String placedAt = (placedAtTs != null)
+                        ? IST_FORMATTER.format(placedAtTs.toInstant())
+                        : "N/A";
+                    list.add("#" + bidId + " | " + bidder + " bid " + amount + " (at " + placedAt + " IST)");
                 }
             }
         }
