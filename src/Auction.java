@@ -5,30 +5,12 @@ public class Auction {
     private Bid highestBid;
     private ArrayList<Bid> history = new ArrayList<>();
     private boolean open = true;
-    private boolean unsafeMode = false;
 
     public Auction(Item item) {
         this.item = item;
     }
 
-    public void setUnsafeMode(boolean unsafeMode) {
-        this.unsafeMode = unsafeMode;
-    }
-
-    public boolean isUnsafeMode() {
-        return unsafeMode;
-    }
-
-    public void placeBid(String bidder, int amount) throws InvalidBidException {
-        if (unsafeMode) {
-            placeBidUnsafe(bidder, amount);
-        } else {
-            placeBidSafe(bidder, amount);
-        }
-    }
-
-    // Safe version: synchronized acquires the intrinsic monitor lock to ensure mutual exclusion
-    private synchronized void placeBidSafe(String bidder, int amount) throws InvalidBidException {
+    public synchronized void placeBid(String bidder, int amount) throws InvalidBidException {
         if (!open) {
             throw new InvalidBidException("Auction is closed");
         }
@@ -39,33 +21,6 @@ public class Auction {
         }
         highestBid = new Bid(bidder, amount);
         history.add(highestBid);
-    }
-
-    // Unsafe version (for Race Condition Demo only):
-    // Removes synchronized on the check-then-act critical section and adds a 1ms sleep
-    private void placeBidUnsafe(String bidder, int amount) throws InvalidBidException {
-        if (!open) {
-            throw new InvalidBidException("Auction is closed");
-        }
-        int minimum = (highestBid == null) ? item.getStartPrice()
-                                           : highestBid.getAmount() + item.getMinIncrement();
-        if (amount < minimum) {
-            throw new InvalidBidException("Bid must be at least " + minimum);
-        }
-
-        try {
-            // Artificial delay between check and update exposes the race condition window
-            Thread.sleep(1);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-
-        Bid newBid = new Bid(bidder, amount);
-        highestBid = newBid;
-        // Guard only ArrayList internal resizing so the bid-logic race is shown cleanly without crashes
-        synchronized (history) {
-            history.add(newBid);
-        }
     }
 
     public synchronized void close() {

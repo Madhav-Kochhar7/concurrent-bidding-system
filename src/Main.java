@@ -18,7 +18,6 @@ public class Main {
             System.out.println("2. Run concurrent auction on an item (2 bots, 5s)");
             System.out.println("3. Show all items and results");
             System.out.println("4. Show bid history of an item");
-            System.out.println("5. Race condition demo (unsafe vs synchronized)");
             System.out.println("0. Exit");
             System.out.print("Enter your choice: ");
 
@@ -36,15 +35,12 @@ public class Main {
                 case "4":
                     showBidHistoryFromDB();
                     break;
-                case "5":
-                    runRaceConditionDemo();
-                    break;
                 case "0":
                     running = false;
                     System.out.println("Exiting. Goodbye!");
                     break;
                 default:
-                    System.out.println("Invalid option. Please enter 0 to 5.");
+                    System.out.println("Invalid option. Please enter 1, 2, 3, 4, or 0.");
             }
         }
     }
@@ -144,81 +140,6 @@ public class Main {
             }
             System.out.println("Auction was interrupted: " + e.getMessage());
         }
-    }
-
-    private static void runRaceConditionDemo() {
-        System.out.println("\n==================================================");
-        System.out.println("          RACE CONDITION DEMONSTRATION            ");
-        System.out.println("==================================================");
-        System.out.println("Proves why 'synchronized' is required when multiple");
-        System.out.println("threads read and update shared auction state.");
-
-        int unsafeViolations = runRacePass("PART 1: Running WITHOUT 'synchronized' (Unsafe Mode)", true);
-        if (unsafeViolations > 0) {
-            System.out.println(">>> RESULT: RACE CONDITION: invalid bids were accepted! (" + unsafeViolations + " violations detected) <<<");
-        } else {
-            System.out.println("No race conditions observed in this run.");
-        }
-
-        int safeViolations = runRacePass("PART 2: Running WITH 'synchronized' (Safe Mode)", false);
-        if (safeViolations == 0) {
-            System.out.println(">>> RESULT: Safe version passed: all bids were valid and strictly increasing! <<<");
-        } else {
-            System.out.println("Unexpected violation in safe mode: " + safeViolations);
-        }
-    }
-
-    private static int runRacePass(String title, boolean unsafeMode) {
-        System.out.println("\n>>> " + title + " <<<");
-        System.out.println("Launching 10 concurrent bots for 2 seconds...");
-
-        Item demoItem = new Item(unsafeMode ? "Unsafe Demo Item" : "Safe Demo Item", 100, 10);
-        Auction auction = new Auction(demoItem);
-        auction.setUnsafeMode(unsafeMode);
-
-        ArrayList<Thread> bots = new ArrayList<>();
-        for (int i = 1; i <= 10; i++) {
-            bots.add(new Thread(new BidderBot("Bot-" + i, auction, 10, 40, true), "RaceBot-" + i));
-        }
-        Thread timer = new Thread(new AuctionTimer(auction, 2), "RaceTimer");
-
-        for (Thread bot : bots) {
-            bot.start();
-        }
-        timer.start();
-
-        try {
-            auction.waitForResult();
-            timer.join();
-            for (Thread bot : bots) {
-                bot.join();
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            timer.interrupt();
-            for (Thread bot : bots) {
-                bot.interrupt();
-            }
-            System.out.println("Demo interrupted: " + e.getMessage());
-        }
-
-        ArrayList<Bid> history = auction.getHistory();
-        System.out.println("Total bids recorded: " + history.size());
-
-        int violations = 0;
-        for (int i = 1; i < history.size(); i++) {
-            int prevAmount = history.get(i - 1).getAmount();
-            int currentAmount = history.get(i).getAmount();
-            if (currentAmount < prevAmount + demoItem.getMinIncrement()) {
-                violations++;
-                if (unsafeMode && violations <= 5) {
-                    System.out.println("  [RACE VIOLATION] Bid #" + (i + 1) + " by " + history.get(i).getBidder()
-                        + " was " + currentAmount + " (should have been >= " + (prevAmount + demoItem.getMinIncrement())
-                        + " after previous bid of " + prevAmount + ")");
-                }
-            }
-        }
-        return violations;
     }
 
     private static void showAllItemsFromDB() {
