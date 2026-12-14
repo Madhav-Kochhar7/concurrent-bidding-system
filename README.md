@@ -100,7 +100,7 @@ java -cp "lib/*;src" Main
 
 --- Main Menu ---
 1. Create an item and start manual auction
-2. Run concurrent auction on an item (2 bots, 5s)
+2. Run concurrent auction on an item (2 bots,5s)
 3. Show all items and results
 4. Show bid history of an item
 0. Exit
@@ -110,7 +110,7 @@ java -cp "lib/*;src" Main
 
 ## 6. How to Demonstrate for Evaluation (Step-by-Step)
 
-Follow this exact flow during your evaluation / viva to showcase every concept cleanly:-
+Follow this exact flow during your evaluation / viva to showcase every concept cleanly:
 
 1. **Demonstrate Concurrent Threads & Synchronization (Option `2`)**:
    - Choose `2`, enter an item (e.g., `Smart Watch`, start price `200`, min increment `25`).
