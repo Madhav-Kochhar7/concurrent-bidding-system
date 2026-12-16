@@ -1,6 +1,6 @@
 # Concurrent Online Auction System
 
-A college project demonstrating **Multithreading**, **Concurrency Control (`synchronized`)**, **Inter-Thread Communication (`wait`/`notifyAll`)**, and **JDBC Persistence (MySQL)** using Plain Java — without external frameworks (no Spring, Maven, or complex DAOs).
+A college project demonstrating **Multithreading**, **Concurrency Control (`synchronized`)**, **Inter-Thread Communication (`wait`/`notifyAll`)**, and **JDBC Persistence (MySQL)** using Plain Java — without external frameworks (no Spring, Maven, or complex DAOs)..
 
 ---
 
